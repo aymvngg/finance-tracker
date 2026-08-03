@@ -15,15 +15,20 @@ services:
     image: nginx:1.25-alpine
     container_name: payroll_web
     restart: unless-stopped
-    ports:
-      - "80:80"
     volumes:
       - .:/var/www/html
       - ./docker/nginx:/etc/nginx/conf.d
     depends_on:
       - app
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.payroll.rule=Host(`payroll.aymvn.net`)"
+      - "traefik.http.routers.payroll.entrypoints=web"
+      - "traefik.http.services.payroll.loadbalancer.server.port=80"
     networks:
       - payroll_net
+      - proxy
 
   # One-off: docker compose --profile assets run --rm node sh -c "npm ci && npm run build"
   node:
@@ -57,3 +62,6 @@ services:
 networks:
   payroll_net:
     driver: bridge
+  proxy:
+    external: true
+    name: proxy
