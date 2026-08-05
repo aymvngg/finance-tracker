@@ -14,17 +14,22 @@ import {
 interface CategoryDeleteDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    category: Category;
+    category: Category | null;
+    onSuccess?: () => void;
 }
 
-export function CategoryDeleteDialog({ open, onOpenChange, category }: CategoryDeleteDialogProps) {
+export function CategoryDeleteDialog({ open, onOpenChange, category, onSuccess }: CategoryDeleteDialogProps) {
     function handleDelete() {
+        if (!category) return;
         router.delete(`/categories/${category.id}`, {
-            onSuccess: () => onOpenChange(false),
+            onSuccess: () => {
+                onOpenChange(false);
+                onSuccess?.();
+            },
         });
     }
 
-    const hasTransactions = (category.transaction_count ?? 0) > 0;
+    const hasTransactions = (category?.transaction_count ?? 0) > 0;
 
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -32,10 +37,10 @@ export function CategoryDeleteDialog({ open, onOpenChange, category }: CategoryD
                 <AlertDialogHeader>
                     <AlertDialogTitle>Delete Category</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Are you sure you want to delete <strong>{category.name}</strong>?
+                        Are you sure you want to delete <strong>{category?.name}</strong>?
                         {hasTransactions && (
                             <span className="block mt-1 text-amber-600">
-                                This category is assigned to {category.transaction_count} transaction(s).
+                                This category is assigned to {category!.transaction_count} transaction(s).
                                 They will become uncategorized.
                             </span>
                         )}

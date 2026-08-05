@@ -9,9 +9,13 @@ import { TopBar } from '@/components/TopBar';
 import { FlashToaster } from '@/components/FlashToaster';
 import { useModals } from '@/contexts/ModalContext';
 import { TransactionDialog } from '@/components/TransactionDialog';
+import { TransactionDeleteDialog } from '@/components/TransactionDeleteDialog';
 import { SalaryMonthDialog } from '@/components/SalaryMonthDialog';
+import { SalaryMonthDeleteDialog } from '@/components/SalaryMonthDeleteDialog';
 import { SalaryPeriodDialog } from '@/components/SalaryPeriodDialog';
 import { SubscriptionDialog } from '@/components/SubscriptionDialog';
+import { CategoryDialog } from '@/components/CategoryDialog';
+import { CategoryDeleteDialog } from '@/components/CategoryDeleteDialog';
 
 function AppLayoutInner({ children }: { children: ReactNode }) {
     const modals = useModals();
@@ -33,9 +37,26 @@ function AppLayoutInner({ children }: { children: ReactNode }) {
             </SidebarInset>
 
             <TransactionDialog />
+            <TransactionDeleteDialog
+                open={modals.deleteTransactionOpen}
+                onOpenChange={(o) => !o && modals.closeDeleteTransaction()}
+                transaction={modals.deletingTransaction}
+                onSuccess={() => modals.closeTransaction()}
+            />
             <SalaryMonthDialog />
+            <SalaryMonthDeleteDialog
+                open={modals.deleteSalaryMonthOpen}
+                onOpenChange={(o) => !o && modals.closeDeleteSalaryMonth()}
+                salaryMonth={modals.deletingSalaryMonth}
+            />
             <SalaryPeriodDialog />
             <SubscriptionDialog />
+            <CategoryDialog />
+            <CategoryDeleteDialog
+                open={modals.deleteCategoryOpen}
+                onOpenChange={(o) => !o && modals.closeDeleteCategory()}
+                category={modals.deletingCategory}
+            />
         </SidebarProvider>
     );
 }

@@ -15,13 +15,17 @@ interface SalaryMonthDeleteDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     salaryMonth: SalaryMonth | null;
+    onSuccess?: () => void;
 }
 
-export function SalaryMonthDeleteDialog({ open, onOpenChange, salaryMonth }: SalaryMonthDeleteDialogProps) {
+export function SalaryMonthDeleteDialog({ open, onOpenChange, salaryMonth, onSuccess }: SalaryMonthDeleteDialogProps) {
     function handleDelete() {
         if (!salaryMonth) return;
         router.delete(`/salary-months/${salaryMonth.id}`, {
-            onSuccess: () => onOpenChange(false),
+            onSuccess: () => {
+                onOpenChange(false);
+                onSuccess?.();
+            },
         });
     }
 

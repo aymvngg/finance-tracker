@@ -1,37 +1,15 @@
-import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
-import type { CategoriesIndexProps, Category } from '@/lib/types';
+import type { CategoriesIndexProps } from '@/lib/types';
 import { getCategoryIcon } from '@/lib/icons';
 import { AppLayout } from '@/components/AppLayout';
-import { CategoryForm } from '@/components/CategoryForm';
-import { CategoryDeleteDialog } from '@/components/CategoryDeleteDialog';
+import { useModals } from '@/contexts/ModalContext';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 
 export default function CategoriesIndex() {
     const { categories } = usePage<CategoriesIndexProps>().props;
-
-    const [formOpen, setFormOpen] = useState(false);
-    const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-    const [deleteOpen, setDeleteOpen] = useState(false);
-    const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
-
-    function openCreate() {
-        setEditingCategory(null);
-        setFormOpen(true);
-    }
-
-    function openEdit(cat: Category) {
-        setEditingCategory(cat);
-        setFormOpen(true);
-    }
-
-    function openDelete(cat: Category) {
-        setDeletingCategory(cat);
-        setDeleteOpen(true);
-    }
+    const modals = useModals();
 
     return (
         <>
@@ -40,7 +18,7 @@ export default function CategoriesIndex() {
                     <h1 className="text-2xl font-bold text-foreground">Categories</h1>
                     <p className="text-sm text-muted-foreground mt-0.5">Organize your transactions with categories</p>
                 </div>
-                <Button onClick={openCreate}>
+                <Button onClick={() => modals.openCategory()}>
                     <Plus className="w-4 h-4" />
                     New Category
                 </Button>
@@ -89,10 +67,10 @@ export default function CategoriesIndex() {
                                         </TableCell>
                                         <TableCell className="px-5 py-4 text-right">
                                             <div className="flex items-center justify-end gap-1">
-                                                <Button variant="ghost" size="sm" onClick={() => openEdit(cat)}>
+                                                <Button variant="ghost" size="sm" onClick={() => modals.openCategory(cat)}>
                                                     <Pencil className="w-3.5 h-3.5" />
                                                 </Button>
-                                                <Button variant="ghost" size="sm" onClick={() => openDelete(cat)}>
+                                                <Button variant="ghost" size="sm" onClick={() => modals.openDeleteCategory(cat)}>
                                                     <Trash2 className="w-3.5 h-3.5 text-destructive" />
                                                 </Button>
                                             </div>
@@ -104,27 +82,6 @@ export default function CategoriesIndex() {
                     </TableBody>
                 </Table>
             </div>
-
-            <Dialog open={formOpen} onOpenChange={setFormOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>{editingCategory ? 'Edit Category' : 'New Category'}</DialogTitle>
-                    </DialogHeader>
-                    <CategoryForm
-                        key={editingCategory?.id ?? 'new'}
-                        category={editingCategory}
-                        onSuccess={() => setFormOpen(false)}
-                    />
-                </DialogContent>
-            </Dialog>
-
-            {deletingCategory && (
-                <CategoryDeleteDialog
-                    open={deleteOpen}
-                    onOpenChange={setDeleteOpen}
-                    category={deletingCategory}
-                />
-            )}
         </>
     );
 }

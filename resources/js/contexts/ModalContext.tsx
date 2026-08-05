@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
-import type { Transaction, SalaryMonth, Subscription } from '@/lib/types';
+import type { Transaction, SalaryMonth, Subscription, Category } from '@/lib/types';
 
 interface ModalState {
     transactionOpen: boolean;
@@ -13,6 +13,10 @@ interface ModalState {
     deletingSalaryMonth: SalaryMonth | null;
     subscriptionOpen: boolean;
     editingSubscription: Subscription | null;
+    categoryOpen: boolean;
+    editingCategory: Category | null;
+    deleteCategoryOpen: boolean;
+    deletingCategory: Category | null;
 }
 
 interface ModalContextValue extends ModalState {
@@ -28,6 +32,10 @@ interface ModalContextValue extends ModalState {
     closeDeleteSalaryMonth: () => void;
     openSubscription: (sub?: Subscription | null) => void;
     closeSubscription: () => void;
+    openCategory: (cat?: Category | null) => void;
+    closeCategory: () => void;
+    openDeleteCategory: (cat: Category) => void;
+    closeDeleteCategory: () => void;
 }
 
 const initialState: ModalState = {
@@ -42,6 +50,10 @@ const initialState: ModalState = {
     deletingSalaryMonth: null,
     subscriptionOpen: false,
     editingSubscription: null,
+    categoryOpen: false,
+    editingCategory: null,
+    deleteCategoryOpen: false,
+    deletingCategory: null,
 };
 
 const ModalContext = createContext<ModalContextValue>({
@@ -58,6 +70,10 @@ const ModalContext = createContext<ModalContextValue>({
     closeDeleteSalaryMonth: () => {},
     openSubscription: () => {},
     closeSubscription: () => {},
+    openCategory: () => {},
+    closeCategory: () => {},
+    openDeleteCategory: () => {},
+    closeDeleteCategory: () => {},
 });
 
 export function ModalProvider({ children }: { children: ReactNode }) {
@@ -111,6 +127,22 @@ export function ModalProvider({ children }: { children: ReactNode }) {
         setState((s) => ({ ...s, subscriptionOpen: false, editingSubscription: null }));
     }, []);
 
+    const openCategory = useCallback((cat?: Category | null) => {
+        setState((s) => ({ ...s, categoryOpen: true, editingCategory: cat ?? null }));
+    }, []);
+
+    const closeCategory = useCallback(() => {
+        setState((s) => ({ ...s, categoryOpen: false, editingCategory: null }));
+    }, []);
+
+    const openDeleteCategory = useCallback((cat: Category) => {
+        setState((s) => ({ ...s, deleteCategoryOpen: true, deletingCategory: cat }));
+    }, []);
+
+    const closeDeleteCategory = useCallback(() => {
+        setState((s) => ({ ...s, deleteCategoryOpen: false, deletingCategory: null }));
+    }, []);
+
     return (
         <ModalContext.Provider
             value={{
@@ -127,6 +159,10 @@ export function ModalProvider({ children }: { children: ReactNode }) {
                 closeDeleteSalaryMonth,
                 openSubscription,
                 closeSubscription,
+                openCategory,
+                closeCategory,
+                openDeleteCategory,
+                closeDeleteCategory,
             }}
         >
             {children}

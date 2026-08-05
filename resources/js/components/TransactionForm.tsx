@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,6 +5,7 @@ import { z } from 'zod';
 import { Transaction, Category } from '@/lib/types';
 import { formatMoney, formatDate } from '@/lib/format';
 import { getCategoryIcon } from '@/lib/icons';
+import { useModals } from '@/contexts/ModalContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -23,7 +23,6 @@ import {
     FormLabel,
     FormMessage,
 } from '@/components/ui/form';
-import { TransactionDeleteDialog } from '@/components/TransactionDeleteDialog';
 
 const createSchema = z.object({
     amount: z.coerce.number().positive('Amount must be greater than 0'),
@@ -53,7 +52,7 @@ interface TransactionFormProps {
 
 export function TransactionForm({ transaction, categories = [], onSuccess }: TransactionFormProps) {
     const isEdit = !!transaction;
-    const [deleteOpen, setDeleteOpen] = useState(false);
+    const modals = useModals();
 
     const createForm = useForm<CreateValues>({
         resolver: zodResolver(createSchema),
@@ -274,7 +273,7 @@ export function TransactionForm({ transaction, categories = [], onSuccess }: Tra
                                 <Button
                                     type="button"
                                     variant="destructive"
-                                    onClick={() => setDeleteOpen(true)}
+                                    onClick={() => modals.openDeleteTransaction(transaction)}
                                 >
                                     Delete
                                 </Button>
@@ -285,12 +284,6 @@ export function TransactionForm({ transaction, categories = [], onSuccess }: Tra
                         </form>
                     </Form>
                 </div>
-
-                <TransactionDeleteDialog
-                    open={deleteOpen}
-                    onOpenChange={setDeleteOpen}
-                    transaction={transaction}
-                />
             </>
         );
     }

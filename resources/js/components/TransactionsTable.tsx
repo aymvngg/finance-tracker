@@ -1,5 +1,5 @@
 import { createColumnHelper, useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
-import { Info, AlertTriangle } from 'lucide-react';
+import { Info, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import type { Transaction } from '@/lib/types';
 import { formatDate, formatMoney, formatMoneyInteger } from '@/lib/format';
 import { getCategoryIcon } from '@/lib/icons';
@@ -158,19 +158,31 @@ const columns = [
     columnHelper.display({
         id: 'actions',
         header: () => <div className="text-right"></div>,
-        cell: (info) => {
-            const tx = info.row.original;
-            return <EditButton tx={tx} />;
-        },
+        cell: (info) => <ActionsCell tx={info.row.original} />,
     }),
 ];
 
-function EditButton({ tx }: { tx: Transaction }) {
+function ActionsCell({ tx }: { tx: Transaction }) {
     const modals = useModals();
     return (
-        <div className="text-right">
-            <Button variant="ghost" size="sm" onClick={() => modals.openTransaction(tx)}>
-                Edit
+        <div className="flex items-center justify-end gap-1">
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-primary"
+                title="Edit"
+                onClick={() => modals.openTransaction(tx)}
+            >
+                <Pencil />
+            </Button>
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-destructive"
+                title="Delete"
+                onClick={() => modals.openDeleteTransaction(tx)}
+            >
+                <Trash2 />
             </Button>
         </div>
     );

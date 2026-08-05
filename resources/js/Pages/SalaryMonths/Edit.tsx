@@ -1,16 +1,15 @@
-import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import type { SalaryMonth } from '@/lib/types';
 import { AppLayout } from '@/components/AppLayout';
 import { SalaryMonthForm } from '@/components/SalaryMonthForm';
-import { SalaryMonthDeleteDialog } from '@/components/SalaryMonthDeleteDialog';
+import { useModals } from '@/contexts/ModalContext';
 import { Button } from '@/components/ui/button';
 
 export default function SalaryMonthsEdit() {
     const page = usePage();
     const salaryMonth = (page.props as Record<string, unknown>).salaryMonth as SalaryMonth;
-    const [deleteOpen, setDeleteOpen] = useState(false);
+    const modals = useModals();
 
     return (
         <div className="max-w-xl mx-auto">
@@ -39,15 +38,9 @@ export default function SalaryMonthsEdit() {
                         <p className="text-sm font-medium text-foreground dark:text-white">Delete this month</p>
                         <p className="text-xs text-muted-foreground dark:text-slate-400 mt-0.5">This will also remove all related allocations.</p>
                     </div>
-                    <Button variant="destructive" onClick={() => setDeleteOpen(true)}>Delete Month</Button>
+                    <Button variant="destructive" onClick={() => modals.openDeleteSalaryMonth(salaryMonth)}>Delete Month</Button>
                 </div>
             </div>
-
-            <SalaryMonthDeleteDialog
-                open={deleteOpen}
-                onOpenChange={setDeleteOpen}
-                salaryMonth={salaryMonth}
-            />
         </div>
     );
 }

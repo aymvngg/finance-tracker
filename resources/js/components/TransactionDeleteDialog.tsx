@@ -15,13 +15,17 @@ interface TransactionDeleteDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     transaction: Transaction | null;
+    onSuccess?: () => void;
 }
 
-export function TransactionDeleteDialog({ open, onOpenChange, transaction }: TransactionDeleteDialogProps) {
+export function TransactionDeleteDialog({ open, onOpenChange, transaction, onSuccess }: TransactionDeleteDialogProps) {
     function handleDelete() {
         if (!transaction) return;
         router.delete(`/transactions/${transaction.id}`, {
-            onSuccess: () => onOpenChange(false),
+            onSuccess: () => {
+                onOpenChange(false);
+                onSuccess?.();
+            },
         });
     }
 
