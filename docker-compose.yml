@@ -3,6 +3,8 @@ services:
     image: payroll-app:current
     container_name: payroll_app
     restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 128m
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html
@@ -15,6 +17,8 @@ services:
     image: nginx:1.25-alpine
     container_name: payroll_web
     restart: unless-stopped
+    cpus: 0.1
+    mem_limit: 32m
     volumes:
       - .:/var/www/html
       - ./docker/nginx:/etc/nginx/conf.d
@@ -47,6 +51,8 @@ services:
     image: payroll-app:current
     container_name: payroll_scheduler
     restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 64m
     working_dir: /var/www/html
     entrypoint: []
     command: sh -c "if [ ! -f .env ] && [ -f .env.docker ]; then cp .env.docker .env; fi && php artisan schedule:work"
