@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/select';
 
 export default function DashboardIndex() {
-    const { months, totalExpected, totalPaid, totalRemaining, toDateExpected, toDatePaid, toDateRemaining, toDateLabel, years, currentBalance, monthlyChart, categoryChart } = usePage<DashboardProps>().props;
+    const { months, toDateExpected, toDatePaid, toDateRemaining, toDateLabel, pendingMonth, years, currentBalance, monthlyChart, categoryChart } = usePage<DashboardProps>().props;
     const modals = useModals();
 
     const [status, setStatus] = useState('all-statuses');
@@ -47,8 +47,9 @@ export default function DashboardIndex() {
         router.get('/');
     }
 
-    const totalPct = totalExpected > 0 ? Math.round((totalPaid / totalExpected) * 100) : 0;
+    const collectedPct = toDateExpected > 0 ? Math.round((toDatePaid / toDateExpected) * 100) : 0;
     const balanceHealthy = currentBalance >= 0;
+    const owed = toDateRemaining > 0.005;
 
     return (
         <>
@@ -85,24 +86,24 @@ export default function DashboardIndex() {
                 <Card>
                     <CardContent className="flex flex-col">
                         <div className="flex items-center justify-between mb-4">
-                            <p className="text-xs font-semibold tracking-wider uppercase text-muted-foreground dark:text-slate-400">Salary Progress</p>
-                            <span className="text-xs font-mono text-muted-foreground dark:text-slate-400">{totalPaid >= totalExpected ? 'On track' : 'Behind'}</span>
+                            <p className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">What the boss owes you</p>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${owed ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-emerald-600/10 text-emerald-600 dark:text-emerald-400'}`}>
+                                {owed ? 'Behind' : 'All caught up'}
+                            </span>
                         </div>
-                        <div className="flex items-baseline gap-1 mb-4">
-                            <span className="font-mono text-2xl font-semibold text-emerald-600 dark:text-emerald-600-400">{formatMoneyInteger(totalPaid)}</span>
-                            <span className="text-muted-foreground dark:text-slate-400">/</span>
-                            <span className="font-mono text-xl text-muted-foreground dark:text-slate-400">{formatMoneyInteger(totalExpected)}</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground dark:text-slate-400 mb-4">{formatMoney(totalRemaining)} MAD remaining across {months.length} month(s)</p>
+                        <p className={`font-mono text-4xl font-light tracking-tight mb-2 ${owed ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                            {formatMoneyInteger(toDateRemaining)}
+                        </p>
+                        <p className="text-sm text-muted-foreground mb-4">Unpaid salary due through {toDateLabel}</p>
                         <div className="mt-auto">
                             <div className="flex items-center justify-between text-xs font-mono text-muted-foreground dark:text-slate-400 mb-1.5">
-                                <span>{totalPct}% funded</span>
-                                <span>{100 - Math.min(100, totalPct)}% to go</span>
+                                <span>{collectedPct}% collected</span>
+                                <span>{formatMoneyInteger(toDatePaid)} / {formatMoneyInteger(toDateExpected)}</span>
                             </div>
                             <div className="h-2 bg-muted rounded-full overflow-hidden">
                                 <div
                                     className="h-full rounded-full bg-primary transition-all duration-700"
-                                    style={{ width: `${Math.min(100, totalPct)}%` }}
+                                    style={{ width: `${Math.min(100, collectedPct)}%` }}
                                 />
                             </div>
                         </div>
@@ -110,33 +111,31 @@ export default function DashboardIndex() {
                 </Card>
             </div>
 
+            {pendingMonth && (
             <Card className="mb-8">
                 <CardContent className="flex items-center justify-between gap-4 flex-wrap">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary dark:text-primary flex items-center justify-center shrink-0">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                         </div>
                         <div>
-                            <p className="text-xs font-semibold tracking-wider uppercase text-muted-foreground dark:text-slate-400">Through {toDateLabel}</p>
-                            <p className="text-sm text-muted-foreground dark:text-slate-400">Salary status up to and including the current month</p>
+                            <p className="text-xs font-semibold tracking-wider uppercase text-muted-foreground dark:text-slate-400">Next salary</p>
+                            <p className="text-sm text-muted-foreground dark:text-slate-400">For {pendingMonth.label} — your boss pays each month in the following month</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-6 font-mono text-sm">
                         <div className="text-right">
-                            <p className="text-xs uppercase tracking-wider text-muted-foreground dark:text-slate-400">Paid</p>
-                            <p className="text-emerald-600 dark:text-emerald-600-400 font-semibold">{formatMoney(toDatePaid)}</p>
+                            <p className="text-xs uppercase tracking-wider text-muted-foreground dark:text-slate-400">Amount</p>
+                            <p className="text-foreground dark:text-white font-semibold">{formatMoneyInteger(pendingMonth.expected)}</p>
                         </div>
                         <div className="text-right">
-                            <p className="text-xs uppercase tracking-wider text-muted-foreground dark:text-slate-400">Expected</p>
-                            <p className="text-foreground dark:text-white font-semibold">{formatMoney(toDateExpected)}</p>
-                        </div>
-                        <div className="text-right">
-                            <p className="text-xs uppercase tracking-wider text-muted-foreground dark:text-slate-400">Remaining</p>
-                            <p className={`${toDateRemaining > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground dark:text-slate-400'} font-semibold`}>{formatMoney(toDateRemaining)}</p>
+                            <p className="text-xs uppercase tracking-wider text-muted-foreground dark:text-slate-400">Expected by</p>
+                            <p className="text-foreground dark:text-white font-semibold">{pendingMonth.due_label}</p>
                         </div>
                     </div>
                 </CardContent>
             </Card>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                 <IncomeExpenseChart data={monthlyChart} />
@@ -148,7 +147,7 @@ export default function DashboardIndex() {
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>
                             <h2 className="text-lg font-semibold text-foreground">Salary Months</h2>
-                            <p className="text-sm text-muted-foreground mt-0.5">Each month fills FIFO from tagged salary credits</p>
+                            <p className="text-sm text-muted-foreground mt-0.5">Each month has a total to be paid — salary payments fill the oldest month first, fully or partially</p>
                         </div>
                         <div className="flex flex-wrap items-end gap-3">
                             <Select
@@ -159,6 +158,8 @@ export default function DashboardIndex() {
                                     'paid': 'Paid',
                                     'partial': 'Partial',
                                     'unpaid': 'Unpaid',
+                                    'awaiting': 'Awaiting payment',
+                                    'upcoming': 'Upcoming',
                                     'overpaid': 'Overpaid',
                                 }}
                             >
@@ -170,6 +171,8 @@ export default function DashboardIndex() {
                                     <SelectItem value="paid">Paid</SelectItem>
                                     <SelectItem value="partial">Partial</SelectItem>
                                     <SelectItem value="unpaid">Unpaid</SelectItem>
+                                    <SelectItem value="awaiting">Awaiting payment</SelectItem>
+                                    <SelectItem value="upcoming">Upcoming</SelectItem>
                                     <SelectItem value="overpaid">Overpaid</SelectItem>
                                 </SelectContent>
                             </Select>

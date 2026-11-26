@@ -13,6 +13,23 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        // Salary for month M is handed over during month M+1 (payment lag),
+        // so the "due so far" cutoff is the last complete month: its payment
+        // window (the current month) is still open.
+        $currentMonthKey = now()->subMonth()->format('Y-m');
+        $nextMonthKey = Carbon::parse($currentMonthKey.'-01')->addMonth()->format('Y-m');
+
+        // Display status reflects the payment lag instead of crying wolf:
+        // months after the cutoff are "awaiting payment" or "upcoming", not
+        // "unpaid".
+        $displayStatus = function (SalaryMonth $m) use ($currentMonthKey, $nextMonthKey): string {
+            if ($m->month_key > $currentMonthKey) {
+                return $m->month_key === $nextMonthKey ? 'awaiting' : 'upcoming';
+            }
+
+            return $m->status;
+        };
+
         $query = SalaryMonth::orderBy('month_key', 'desc');
 
         if ($year = $request->query('year')) {
@@ -29,21 +46,30 @@ class DashboardController extends Controller
         $months = $query->get();
 
         if ($status = $request->query('status')) {
-            $months = $months->filter(fn ($m) => $m->status === $status)->values();
+            $months = $months->filter(fn ($m) => $displayStatus($m) === $status)->values();
         }
 
         $totalExpected = $months->sum(fn ($m) => (float) $m->expected_salary);
         $totalPaid = $months->sum(fn ($m) => $m->total_paid);
         $totalRemaining = $months->sum(fn ($m) => $m->remaining);
 
-        $now = now();
-        $currentMonthKey = ($now->day === $now->daysInMonth)
-            ? $now->format('Y-m')
-            : $now->copy()->subMonth()->format('Y-m');
-        $monthsToDate = $months->filter(fn ($m) => $m->month_key <= $currentMonthKey);
+        // Hero numbers are always global (unfiltered) so they stay stable
+        // while the user plays with the table filters.
+        $monthsToDate = SalaryMonth::where('month_key', '<=', $currentMonthKey)->get();
         $toDateExpected = $monthsToDate->sum(fn ($m) => (float) $m->expected_salary);
         $toDatePaid = $monthsToDate->sum(fn ($m) => $m->total_paid);
         $toDateRemaining = $monthsToDate->sum(fn ($m) => $m->remaining);
+
+        // The next salary on its way: first month after the cutoff, usually
+        // paid during the following month.
+        $pendingModel = SalaryMonth::where('month_key', '>', $currentMonthKey)
+            ->orderBy('month_key')
+            ->first();
+        $pendingMonth = $pendingModel ? [
+            'label' => $pendingModel->label,
+            'expected' => (float) $pendingModel->expected_salary,
+            'due_label' => Carbon::parse($pendingModel->month_key.'-01')->addMonth()->translatedFormat('M Y'),
+        ] : null;
 
         $years = SalaryMonth::selectRaw("substr(month_key, 1, 4) as y")
             ->distinct()
@@ -98,6 +124,7 @@ class DashboardController extends Controller
                 'total_paid' => $m->total_paid,
                 'remaining' => $m->remaining,
                 'status' => $m->status,
+                'display_status' => $displayStatus($m),
                 'progress_percent' => $m->progress_percent,
                 'cumulative_paid' => $m->cumulative_paid,
                 'cumulative_due' => $m->cumulative_due,
@@ -113,6 +140,7 @@ class DashboardController extends Controller
             'toDatePaid' => $toDatePaid,
             'toDateRemaining' => $toDateRemaining,
             'toDateLabel' => $toDateLabel,
+            'pendingMonth' => $pendingMonth,
             'years' => $years,
             'currentBalance' => $currentBalance,
             'monthlyChart' => $monthlyData,

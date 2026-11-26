@@ -2,11 +2,15 @@ import { Link } from '@inertiajs/react';
 import { createColumnHelper, useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
 import type { SalaryMonth } from '@/lib/types';
 import { formatMoneyInteger, statusBadgeClass } from '@/lib/format';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 
 const columnHelper = createColumnHelper<SalaryMonth>();
+
+const STATUS_LABELS: Record<string, string> = {
+    awaiting: 'Awaiting payment',
+    upcoming: 'Upcoming',
+};
 
 const columns = [
     columnHelper.accessor('label', {
@@ -45,7 +49,7 @@ const columns = [
         header: 'Progress',
         cell: (info) => {
             const pct = info.getValue();
-            const status = info.row.original.status;
+            const status = info.row.original.display_status ?? info.row.original.status;
             const barColor = status === 'paid' || status === 'overpaid'
                 ? 'bg-emerald'
                 : pct >= 50
@@ -64,32 +68,14 @@ const columns = [
             );
         },
     }),
-    columnHelper.accessor('status', {
+    columnHelper.accessor('display_status', {
         header: () => <div className="text-center">Status</div>,
         cell: (info) => {
-            const s = info.getValue();
-            const cs = info.row.original.cumulative_status;
-            const badgeClass = statusBadgeClass(s);
+            const s = info.getValue() ?? info.row.original.status;
+            const label = STATUS_LABELS[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
             return (
-                <div className="flex items-center justify-center gap-1.5">
-                    <span className={badgeClass}>{s.charAt(0).toUpperCase() + s.slice(1)}</span>
-                    {cs !== s && (
-                        <Tooltip>
-                            <TooltipTrigger>
-                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border ${
-                                    cs === 'paid' ? 'border-emerald/30 text-emerald-600 dark:text-emerald-600-400' :
-                                    cs === 'overpaid' ? 'border-sapphire/30 text-blue-600' :
-                                    cs === 'partial' ? 'border-primary/30 text-primary' :
-                                    'border-border dark:border-border text-muted-foreground dark:text-slate-400'
-                                }`}>
-                                    cum: {cs.charAt(0).toUpperCase() + cs.slice(1)}
-                                </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                Cumulative through {info.row.original.month_key}: {info.row.original.cumulative_paid.toFixed(2)} / {info.row.original.cumulative_due.toFixed(2)} (FIFO rollover)
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
+                <div className="flex items-center justify-center">
+                    <span className={statusBadgeClass(s)}>{label}</span>
                 </div>
             );
         },

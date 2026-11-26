@@ -20,6 +20,7 @@ export interface SalaryMonth {
     total_paid: number;
     remaining: number;
     status: 'paid' | 'partial' | 'unpaid' | 'overpaid';
+    display_status: 'paid' | 'partial' | 'unpaid' | 'overpaid' | 'awaiting' | 'upcoming';
     progress_percent: number;
     cumulative_paid: number;
     cumulative_due: number;
@@ -123,6 +124,12 @@ export interface CategoryChartData {
     icon: string | null;
 }
 
+export interface PendingMonth {
+    label: string;
+    expected: number;
+    due_label: string;
+}
+
 export interface DashboardProps extends PageProps {
     months: SalaryMonth[];
     totalExpected: number;
@@ -133,6 +140,7 @@ export interface DashboardProps extends PageProps {
     toDatePaid: number;
     toDateRemaining: number;
     toDateLabel: string;
+    pendingMonth: PendingMonth | null;
     years: string[];
     currentBalance: number;
     monthlyChart: MonthlyChartData[];
