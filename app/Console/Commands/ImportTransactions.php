@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Services\AllocationService;
+use App\Services\TransactionCategorizer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -25,8 +26,10 @@ class ImportTransactions extends Command
 
     private const SKIP_LABELS = ['SOLDE COURANT'];
 
-    public function __construct(private readonly AllocationService $allocationService)
-    {
+    public function __construct(
+        private readonly AllocationService $allocationService,
+        private readonly TransactionCategorizer $categorizer,
+    ) {
         parent::__construct();
     }
 
@@ -53,6 +56,7 @@ class ImportTransactions extends Command
 
         DB::transaction(function () use ($rows, &$imported, &$skipped, &$invalid, &$tagged, &$partial, &$rowNum) {
             $salaryCategoryId = Category::where('is_salary', true)->value('id');
+            $categoryMap = $this->categorizer->ensureCategories();
 
             foreach ($rows as $row) {
                 $rowNum++;
@@ -107,13 +111,20 @@ class ImportTransactions extends Command
 
                 $isSalary = $amount > 0 && $this->matchesSalaryPattern($label);
 
+                if ($isSalary) {
+                    $categoryId = $salaryCategoryId;
+                } else {
+                    $match = $this->categorizer->match($label);
+                    $categoryId = $match !== null ? ($categoryMap[$match] ?? null) : null;
+                }
+
                 $tx = Transaction::create([
                     'paid_at' => $paidAt,
                     'value_date' => $valueDate,
                     'label' => $label,
                     'amount' => $amount,
                     'source' => 'relevé',
-                    'category_id' => $isSalary ? $salaryCategoryId : null,
+                    'category_id' => $categoryId,
                     'salary_month_id' => null,
                     'raw' => [
                         'row' => $rowNum,
